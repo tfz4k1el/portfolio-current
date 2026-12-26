@@ -3,33 +3,41 @@ import { useSearchParams } from "react-router-dom";
 import LoopVideo from "../components/LoopVideo";
 import { PROJECTS } from "../data/projects";
 
-// Desktop scatter, measured on a 1200 x 1140 canvas: left, top and width of each item.
-const DESK_W = 1200;
-const DESK_H = 1140;
+// Where each file sits on the desk: left, top and width, measured on a 1200 x 1140 canvas.
+// `m` is the same for the phone desk, a 360 x 1480 canvas.
+const DESK = { w: 1200, h: 1140 };
+const DESK_M = { w: 360, h: 1480 };
 
 const LAYOUT = {
-  stockbud: { l: 430, t: 30, w: 270 },
-  noveo: { l: 100, t: 110, w: 250 },
-  "pixel-art-game": { l: 950, t: 50, w: 165 },
-  t2chat: { l: 20, t: 370, w: 250 },
-  vireclub: { l: 915, t: 370, w: 250 },
-  vire: { l: 70, t: 620, w: 240 },
-  infinity: { l: 1000, t: 610, w: 140 },
-  nxstudio: { l: 470, t: 820, w: 250 },
-  "muster-ai": { l: 770, t: 920, w: 250 },
-  extraordinary: { l: 130, t: 880, w: 270 },
+  stockbud: { l: 430, t: 30, w: 270, m: { l: 20, t: 0, w: 180 } },
+  noveo: { l: 100, t: 110, w: 250, m: { l: 0, t: 170, w: 185 } },
+  "pixel-art-game": { l: 950, t: 50, w: 165, m: { l: 215, t: 140, w: 125 } },
+  t2chat: { l: 20, t: 370, w: 250, m: { l: 10, t: 560, w: 170 } },
+  vireclub: { l: 915, t: 370, w: 250, m: { l: 195, t: 600, w: 165 } },
+  vire: { l: 70, t: 620, w: 240, m: { l: 0, t: 810, w: 195 } },
+  infinity: { l: 1000, t: 610, w: 140, m: { l: 225, t: 760, w: 110 } },
+  nxstudio: { l: 470, t: 820, w: 250, m: { l: 30, t: 975, w: 190 } },
+  "muster-ai": { l: 770, t: 920, w: 250, m: { l: 150, t: 1150, w: 200 } },
+  extraordinary: { l: 130, t: 880, w: 270, m: { l: 0, t: 1310, w: 215 } },
 };
 
 const FOLDERS = [
-  { name: "motion", mediaType: "video", l: 770, t: 150, w: 84 },
-  { name: "ui", mediaType: "image", l: 330, t: 770, w: 84 },
+  { name: "motion", mediaType: "video", l: 770, t: 150, w: 84, m: { l: 250, t: 30, w: 64 } },
+  { name: "ui", mediaType: "image", l: 330, t: 770, w: 84, m: { l: 40, t: 705, w: 64 } },
 ];
 
-const place = ({ l, t, w } = { l: 0, t: 0, w: 240 }) => ({
-  "--l": `${(l / DESK_W) * 100}%`,
-  "--t": `${(t / DESK_H) * 100}%`,
-  "--w": `${(w / DESK_W) * 100}%`,
-});
+const pct = (value, of) => `${(value / of) * 100}%`;
+const place = ({ l, t, w, m } = { l: 0, t: 0, w: 240 }) => {
+  const phone = m || { l: 0, t: 0, w: 180 };
+  return {
+    "--l": pct(l, DESK.w),
+    "--t": pct(t, DESK.h),
+    "--w": pct(w, DESK.w),
+    "--ml": pct(phone.l, DESK_M.w),
+    "--mt": pct(phone.t, DESK_M.h),
+    "--mw": pct(phone.w, DESK_M.w),
+  };
+};
 
 const fileName = (project) => `${project.id}.${project.src.split(".").pop()}`;
 
@@ -156,9 +164,9 @@ export default function Projects() {
             >
               <span className="file-thumb" style={{ aspectRatio: p.aspect }}>
                 {p.mediaType === "video" ? (
-                  <LoopVideo src={p.src} />
+                  <LoopVideo src={p.thumb} />
                 ) : (
-                  <img src={p.src} alt="" loading="lazy" decoding="async" />
+                  <img src={p.thumb} alt="" decoding="async" data-intro-wait="" />
                 )}
               </span>
               <span className="file-name">{fileName(p)}</span>

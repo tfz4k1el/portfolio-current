@@ -14,15 +14,22 @@ A modern, high-performance portfolio built with **React 19**, **Vite**, and **Re
 portfolio/
 ├── public/                 # Static assets copied directly to build
 │   └── assets/
-│       ├── projects/motion # WebM motion videos
-│       └── projects/ui     # High-res interface mockups
+│       ├── projects/motion # Full-quality WebM motion videos (opened in the viewer)
+│       ├── projects/ui     # High-res interface mockups (opened in the viewer)
+│       └── projects/thumbs # Small copies used for the tiles on both pages
 ├── src/
-│   ├── components/         # Site header/nav, looping video, stack icons
+│   ├── components/         # Site header/nav, looping video, stack icons,
+│   │                       # first-load intro (Intro.jsx) and the cursor swarm rebuild,
+│   │                       # first-load intro (Intro.jsx) and the cursor swarm rebuild
 │   ├── data/
 │   │   ├── projects.js     # Centralized project registry
 │   │   └── site.js         # Resume/Phii links, socials, stack
 │   ├── hooks/
 │   │   └── useTypewriter.js # Typewriter effects (greeting, video captions)
+│   ├── lib/
+│   │   └── intro.js        # Shared first-load state (loader, swarm, held animations)
+│   ├── lib/
+│   │   └── intro.js        # Shared first-load state (loader, swarm, held animations)
 │   ├── pages/
 │   │   ├── Home.jsx        # Collage landing page with featured videos
 │   │   ├── Projects.jsx    # Desktop-style scattered files with a viewer

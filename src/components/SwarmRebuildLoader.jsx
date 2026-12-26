@@ -30,6 +30,8 @@ const FLOCK_AGENTS = 36;
 const INTRO_AGENTS = 18;
 const MAX_ITEMS = 4000;
 const MAX_WORLD_H = 40000;
+// Playback speed of the rebuild. The page is text-heavy, so it runs a little brisker than the original 1.4.
+const TEMPO = 1.8;
 const SVGNS = "http://www.w3.org/2000/svg";
 
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -839,7 +841,7 @@ function captureModel(env, rootEl) {
         v.setAttribute("playsinline", "");
         v.setAttribute("preload", "auto");
         if (el.loop || el.autoplay || !el.paused) v.setAttribute("loop", "");
-        if (!el.paused || el.autoplay) v.setAttribute("data-play", "");
+        if (!el.paused || el.autoplay || el.loop) v.setAttribute("data-play", "");
         if (el.crossOrigin) v.setAttribute("crossorigin", el.crossOrigin);
         if (el.currentTime > 0) v.setAttribute("data-t", String(el.currentTime));
         if (el.poster) v.setAttribute("poster", el.poster);
@@ -1458,11 +1460,12 @@ const STYLE = `
 .cursor{position:absolute;left:0;top:0;will-change:transform}
 .cursor svg{position:absolute;overflow:visible;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.28))}
 .rulers{position:absolute;inset:0;pointer-events:none}
-.ruler{position:absolute;background:#2c2c2c;pointer-events:none}
+.ruler{position:absolute;background:var(--ruler-bg);pointer-events:none}
 .ruler svg{display:block}
-.ruler-top{top:0;left:0;right:0;height:20px;border-bottom:1px solid #3a3a3a}
-.ruler-left{top:0;left:0;bottom:0;width:20px;border-right:1px solid #3a3a3a}
-.ruler-corner{position:absolute;top:0;left:0;width:20px;height:20px;background:#2c2c2c}
+.ruler-top{top:0;left:0;right:0;height:20px;border-bottom:1px solid var(--ruler-line)}
+.ruler-left{top:0;left:0;bottom:0;width:20px;border-right:1px solid var(--ruler-line)}
+.ruler-corner{position:absolute;top:0;left:0;width:20px;height:20px;background:var(--ruler-bg)}
+.rtick{stroke:var(--ruler-tick)}
 .rtext{font:500 9px Inter,system-ui,-apple-system,sans-serif;fill:#8c8c8c}
 .rsel{fill:#0d99ff}
 `;
@@ -1536,7 +1539,14 @@ class View {
     this.bg.style.backgroundColor = pb.color;
     const rgb = (pb.color.match(/[\d.]+/g) || [8, 4, 6]).map(Number);
     const lum = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255;
-    if (lum < 0.4) this.host.style.setProperty("--ph", "#222428");
+    const tone =
+      lum < 0.4
+        ? { ph: "#222428", rulerBg: "#2c2c2c", rulerLine: "#3a3a3a", rulerTick: "#5e5e5e" }
+        : { ph: "#e6e3dd", rulerBg: "#f5f4f1", rulerLine: "#e2dfd9", rulerTick: "#b5b1aa" };
+    this.host.style.setProperty("--ph", tone.ph);
+    this.host.style.setProperty("--ruler-bg", tone.rulerBg);
+    this.host.style.setProperty("--ruler-line", tone.rulerLine);
+    this.host.style.setProperty("--ruler-tick", tone.rulerTick);
     if (pb.image && pb.image !== "none") {
       this.bg.style.backgroundImage = pb.image;
       this.bg.style.backgroundSize = pb.size;
@@ -1865,14 +1875,14 @@ class View {
     for (let c = x0; c - vp.sx + vp.ox < W; c += step / 2) {
       const x = f1(c - vp.sx + vp.ox);
       const major = c % step === 0;
-      u += `<line x1="${x}" x2="${x}" y1="${major ? 13 : 16}" y2="${RULER}" stroke="#5E5E5E"/>`;
+      u += `<line x1="${x}" x2="${x}" y1="${major ? 13 : 16}" y2="${RULER}" class="rtick"/>`;
       if (major) u += `<text x="${f1(x + 3)}" y="11" class="rtext">${c}</text>`;
     }
     const y0 = Math.floor((vp.sy - vp.oy) / step) * step;
     for (let c = y0; c - vp.sy + vp.oy < H; c += step / 2) {
       const y = f1(c - vp.sy + vp.oy);
       const major = c % step === 0;
-      a += `<line y1="${y}" y2="${y}" x1="${major ? 13 : 16}" x2="${RULER}" stroke="#5E5E5E"/>`;
+      a += `<line y1="${y}" y2="${y}" x1="${major ? 13 : 16}" x2="${RULER}" class="rtick"/>`;
       if (major) a += `<text x="11" y="${f1(y - 3)}" class="rtext" transform="rotate(-90 11 ${f1(y - 3)})">${c}</text>`;
     }
     this.rulers.innerHTML =
@@ -1913,7 +1923,7 @@ class Engine {
     this.ready = false;
     this.frontier = 0;
     this.vel = 0;
-    this.tempo = 1.4; // Execution Parameter: 1.4x tempo
+    this.tempo = TEMPO;
     this.speed = 1;
     this.time = 0;
     this.rulers = { want: 0, t: 0, lastNeed: -10 };
@@ -2110,8 +2120,7 @@ class Engine {
     if (this.started) this.frontier = Math.max(this.frontier, this.viewBot);
     const avail = this.started ? this.available() : [];
 
-    // Explicit tempo locked to 1.4x
-    this.tempo = 1.4;
+    this.tempo = TEMPO;
 
     if (this.rulers.want > 0) this.rulers.lastNeed = this.time;
     const rt = this.time - this.rulers.lastNeed < 0.7 ? 1 : 0;
@@ -3203,29 +3212,97 @@ class Sound {
 
 // ----------------------------------------------------------------- component
 
+const REBUILD_TIMEOUT_MS = 9000;
+const SCROLL_KEYS = new Set([" ", "Escape", "PageDown", "PageUp", "End", "Home", "ArrowDown", "ArrowUp"]);
+
+/**
+ * Lifecycle:
+ *   mount -> snapshot the target -> onReady (overlay now covers the page, the caller can drop its loader)
+ *   -> cursors rebuild -> flock around the pointer -> fade out -> onComplete.
+ * onComplete always fires exactly once, including when the rebuild is skipped or fails.
+ */
 export default function SwarmRebuildLoader({
   targetSelector = '[data-el="page"]',
   onComplete,
   onReady,
 }) {
   const containerRef = useRef(null);
+  // Callbacks live in a ref so a parent re-render can never restart the rebuild.
+  const callbacks = useRef({ onComplete, onReady });
+  callbacks.current = { onComplete, onReady };
 
   useEffect(() => {
     let dead = false;
     let raf = null;
-    let unbinds = [];
+    let finishing = false;
+    let completed = false;
     let sfx = null;
     let view = null;
     let engine = null;
+    let model = null;
+    const unbinds = [];
+    const timers = new Set();
 
     const host = containerRef.current;
     if (!host) return;
 
+    const later = (fn, ms) => {
+      const id = setTimeout(() => {
+        timers.delete(id);
+        if (!dead) fn();
+      }, ms);
+      timers.add(id);
+    };
+
+    const complete = () => {
+      if (completed || dead) return;
+      completed = true;
+      if (raf) cancelAnimationFrame(raf);
+      raf = null;
+      host.style.display = "none";
+      if (callbacks.current.onComplete) callbacks.current.onComplete();
+    };
+
+    // Hand the real videos over in step with their overlay copies so the fade has no visible skip.
+    const syncVideos = () => {
+      if (!model || !model.items) return;
+      for (const it of model.items) {
+        if (!it.origEl || !it.origEl.play) continue;
+        const copy = it.node && it.node.querySelector("video");
+        try {
+          if (copy && copy.currentTime > 0 && Math.abs(copy.currentTime - it.origEl.currentTime) > 0.12) {
+            it.origEl.currentTime = copy.currentTime;
+          }
+          it.origEl.muted = true;
+          it.origEl.play().catch(() => {});
+        } catch (_) {}
+      }
+    };
+
+    // fast = the visitor wants the page now (scrolled, resized, pressed a key) or something went wrong.
+    const finish = (fast) => {
+      if (finishing || dead) return;
+      finishing = true;
+      if (sfx) fast ? sfx.close(0.2) : sfx.finale();
+      syncVideos();
+      const fade = fast ? 220 : 450;
+      later(() => {
+        host.style.transition = `opacity ${fade}ms ease`;
+        host.style.opacity = "0";
+        later(complete, fade + 10);
+      }, fast ? 0 : 500);
+    };
+
     const run = async () => {
-      // Allow browser to flush any pending layout
+      // Let the browser flush any pending layout before measuring.
       await nextFrame();
       if (dead) return;
+      if (document.hidden) {
+        complete();
+        return;
+      }
 
+      window.scrollTo(0, 0);
       const targetEl = document.querySelector(targetSelector) || document.body;
       const env = detectEnv();
 
@@ -3234,176 +3311,113 @@ export default function SwarmRebuildLoader({
       sfx = new Sound();
       sfx.init();
       engine.sfx = sfx;
-
-      // Default pointer target to screen center so flocking has immediate target
       engine.mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
 
-      // Handle pointer movement for cursor interaction
       const unlockAudio = () => {
         if (sfx) sfx.resume();
       };
-
       const onMove = (e) => {
         if (engine) engine.mouse = { x: e.clientX, y: e.clientY };
-        unlockAudio();
-      };
-      const onDown = (e) => {
-        if (engine) engine.mouse = { x: e.clientX, y: e.clientY };
-        unlockAudio();
       };
       const onLeave = () => {
         if (engine) engine.mouse = null;
       };
+      const skip = () => finish(true);
+      const onKey = (e) => {
+        unlockAudio();
+        if (SCROLL_KEYS.has(e.key)) skip();
+      };
+      const onVisibility = () => {
+        if (document.hidden) skip();
+      };
 
-      const unlockEvents = ["pointermove", "pointerdown", "touchstart", "keydown", "wheel", "focus", "mouseenter"];
-      unlockEvents.forEach((evt) => window.addEventListener(evt, unlockAudio, { passive: true }));
+      const passive = { passive: true };
+      const listen = (target, type, fn, opts) => {
+        target.addEventListener(type, fn, opts);
+        unbinds.push(() => target.removeEventListener(type, fn, opts));
+      };
+      listen(window, "pointermove", onMove, passive);
+      listen(window, "pointerdown", onMove, passive);
+      listen(window, "pointerdown", unlockAudio, passive);
+      listen(document.documentElement, "pointerleave", onLeave);
+      listen(window, "keydown", onKey);
+      // The snapshot only matches this viewport at this scroll position.
+      listen(window, "wheel", skip, passive);
+      listen(window, "touchmove", skip, passive);
+      listen(window, "scroll", skip, passive);
+      listen(window, "resize", skip);
+      listen(document, "visibilitychange", onVisibility);
 
-      window.addEventListener("pointermove", onMove, { passive: true });
-      document.documentElement.addEventListener("pointerleave", onLeave);
-      window.addEventListener("pointerdown", onDown, { passive: true });
-
-      unbinds.push(() => {
-        unlockEvents.forEach((evt) => window.removeEventListener(evt, unlockAudio));
-        window.removeEventListener("pointermove", onMove);
-        document.documentElement.removeEventListener("pointerleave", onLeave);
-        window.removeEventListener("pointerdown", onDown);
-      });
-
-      // Capture snapshot model of target element, ignoring [data-main-loader]
-      let model;
       try {
         model = captureModel(env, targetEl);
       } catch (err) {
         console.error("[SwarmRebuildLoader] snapshot error:", err);
-        model = { items: [], tasks: [], groups: [], guides: [], docW: window.innerWidth, docH: window.innerHeight };
+        model = null;
       }
-
       if (dead) return;
+
+      if (!model || !model.tasks.length) {
+        // Nothing to rebuild: step aside rather than cover the page with an empty overlay.
+        complete();
+        return;
+      }
 
       view.mount(model);
       engine.setModel(model);
-
-      // Fade in background (HUD removed)
       view.bg.classList.add("on");
-      if (view && view.hud) view.hud.classList.add("on");
+      host.style.visibility = "visible";
 
-      // Signal ready so preloader hides seamlessly without flashing underlying page
-      if (onReady) onReady();
+      if (callbacks.current.onReady) callbacks.current.onReady();
 
-      let last = performance.now();
-      let completedHandled = false;
-
-      const handleFinish = () => {
-        if (completedHandled) return;
-        completedHandled = true;
-
-        if (sfx) sfx.finale();
-        if (view && view.hud) view.hud.classList.remove("on");
-
-        // Synchronize background video currentTime with overlay clones so exit is seamless with zero skip
-        if (model && model.items) {
-          for (const it of model.items) {
-            if (it.origEl && it.origEl.play && it.node) {
-              const ovVid = it.node.querySelector("video");
-              if (ovVid && !isNaN(ovVid.currentTime) && ovVid.currentTime > 0) {
-                it.origEl.currentTime = ovVid.currentTime;
-              }
-              it.origEl.muted = true;
-              it.origEl.play().catch(() => {});
-            }
-          }
-        }
-
-        // Circle around pointer for 500ms using reference flocking logic
-        const circleTimer = setTimeout(() => {
-          if (dead) return;
-
-          // Fade out swarm overlay smoothly over 450ms
-          if (host) {
-            host.style.transition = "opacity 450ms ease";
-            host.style.opacity = "0";
-          }
-
-          // After fade out completes, stop rendering and trigger completion hand-off
-          const fadeTimer = setTimeout(() => {
-            if (dead) return;
-            if (raf) {
-              cancelAnimationFrame(raf);
-              raf = null;
-            }
-            if (host) {
-              host.style.display = "none";
-            }
-            if (onComplete) {
-              onComplete();
-            }
-          }, 460);
-          unbinds.push(() => clearTimeout(fadeTimer));
-        }, 500);
-
-        unbinds.push(() => clearTimeout(circleTimer));
-      };
-
-      engine.onComplete = handleFinish;
-
-      // Safety timeout: ensure complete hand-off occurs within 8.5 seconds regardless
-      const safetyTimeout = setTimeout(() => {
-        if (!completedHandled && !dead) {
-          handleFinish();
-        }
-      }, 8500);
-      unbinds.push(() => clearTimeout(safetyTimeout));
-
-      // Start engine rebuild
+      engine.onComplete = () => finish(false);
+      later(() => finish(false), REBUILD_TIMEOUT_MS);
       engine.start();
 
+      let last = performance.now();
+      let errors = 0;
       const frame = (now) => {
-        if (dead) return;
+        if (dead || completed) return;
         const dt = Math.min(0.05, (now - last) / 1000);
         last = now;
-
         try {
           engine.step(dt);
           view.render(engine);
-
-          if (view.hud && view.barFill && engine.tasks.length) {
-            const pct = Math.round((engine.doneCount / engine.tasks.length) * 100);
-            view.barFill.style.width = pct + "%";
-            const busy = engine.cursors.filter((c) => c.task).slice(-5);
-            view.dots.innerHTML = busy.map((c) => `<i style="background:${c.color}">${c.name[0]}</i>`).join("");
-          }
         } catch (e) {
           console.error("[SwarmRebuildLoader] frame error:", e);
+          if (++errors > 5) finish(true);
         }
-
         raf = requestAnimationFrame(frame);
       };
-
       raf = requestAnimationFrame(frame);
     };
 
-    run().catch((err) => console.error("[SwarmRebuildLoader] init error:", err));
+    run().catch((err) => {
+      console.error("[SwarmRebuildLoader] init error:", err);
+      complete();
+    });
 
     return () => {
       dead = true;
       if (raf) cancelAnimationFrame(raf);
+      timers.forEach(clearTimeout);
       for (const u of unbinds) u();
       if (sfx) sfx.close(0.1);
     };
-  }, [targetSelector, onComplete, onReady]);
+  }, [targetSelector]);
 
   return (
     <div
       ref={containerRef}
       data-swarm-loader
+      aria-hidden="true"
       style={{
         position: "fixed",
         inset: 0,
         zIndex: 9999,
-        pointerEvents: "none",
         overflow: "hidden",
         opacity: 1,
-        background: "#080406",
+        visibility: "hidden",
+        background: "var(--bg)",
       }}
     />
   );

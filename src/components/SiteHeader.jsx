@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useSwapTyper } from "../hooks/useTypewriter";
 import { RESUME_URL } from "../data/site";
+import { intro, useIntroDone } from "../lib/intro";
 
 const THEME_KEY = "theme";
 const NAMES = ["Hafiz", "zaffie"];
@@ -19,7 +20,9 @@ const iconProps = {
 };
 
 function Greeting() {
-  const [name, isTyping] = useSwapTyper(NAMES);
+  const introDone = useIntroDone();
+  // When the swarm plays, its cursors type the greeting, so the name starts out already written.
+  const [name, isTyping] = useSwapTyper(NAMES, { enabled: introDone, startFull: intro.swarm });
   return (
     <Link to="/" className="greeting" aria-label="Hi, I'm Hafiz, also known as zaffie. Home">
       <span aria-hidden="true">

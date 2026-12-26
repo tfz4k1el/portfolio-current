@@ -1,10 +1,11 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import LoopVideo from "../components/LoopVideo";
 import StackIcon from "../components/StackIcon";
 import { useTyped } from "../hooks/useTypewriter";
 import { PROJECTS } from "../data/projects";
 import { CONTACT_EMAIL, PHII_PROJECT_URL, SOCIALS, STACK } from "../data/site";
+import { intro, useIntroDone } from "../lib/intro";
 
 const byId = (id) => PROJECTS.find((p) => p.id === id);
 
@@ -34,14 +35,36 @@ function InlineLink({ href, children }) {
 
 function Clip({ featured, className }) {
   const { project, caption } = featured;
+  const ref = useRef(null);
+  const introDone = useIntroDone();
   const [hovered, setHovered] = useState(false);
-  // Touch devices have no hover, so the caption is simply always written out.
-  const active = !CAN_HOVER || hovered;
+  const [seen, setSeen] = useState(false);
+
+  // Touch devices have no hover, so the caption writes itself once the clip scrolls into view.
+  useEffect(() => {
+    if (CAN_HOVER || !ref.current) return;
+    if (!("IntersectionObserver" in window)) {
+      setSeen(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        setSeen(true);
+        observer.disconnect();
+      },
+      { threshold: 0.6 }
+    );
+    observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, []);
+
+  const active = introDone && (CAN_HOVER ? hovered : seen);
   const [typed, isTyping] = useTyped(`${caption}\nclick to view`, active);
   const [title, hint] = typed.split("\n");
 
   return (
-    <div className={`clip ${className}`}>
+    <div className={`clip ${className}`} ref={ref}>
       <Link
         to={`/projects?view=${project.id}`}
         className="clip-frame"
@@ -51,7 +74,7 @@ function Clip({ featured, className }) {
         onFocus={() => setHovered(true)}
         onBlur={() => setHovered(false)}
       >
-        <LoopVideo src={project.src} />
+        <LoopVideo src={project.thumb} eager />
       </Link>
       <p className="clip-cap" aria-hidden="true">
         {title}
@@ -69,10 +92,14 @@ function Clip({ featured, className }) {
 
 export default function Home() {
   const [blogOpen, setBlogOpen] = useState(false);
+  const introDone = useIntroDone();
+  // While the swarm rebuilds the page it needs the layout in its final, untransformed state.
+  const [rebuilt] = useState(() => intro.swarm && !intro.isDone());
+  const stageClass = ["stage", rebuilt && "is-rebuilt", rebuilt && !introDone && "is-held"].filter(Boolean).join(" ");
 
   return (
     <main className="home">
-      <div className="stage">
+      <div className={stageClass}>
         <div className="blk blk-intro">
           <svg className="mark" width="30" height="30" viewBox="0 0 28 28" aria-hidden="true">
             {[0, 60, 120, 180, 240, 300].map((deg) => (

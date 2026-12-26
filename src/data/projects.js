@@ -1,7 +1,9 @@
+// `src` is the full-quality original (opened in the viewer); `thumb` is the small copy used for tiles.
 export const PROJECTS = [
   {
     id: "noveo",
     src: "/assets/projects/ui/Noveo.webp",
+    thumb: "/assets/projects/thumbs/noveo.webp",
     mediaType: "image",
     title: "Noveo",
     category: "UI · Community",
@@ -11,6 +13,7 @@ export const PROJECTS = [
   {
     id: "stockbud",
     src: "/assets/projects/motion/StockBud.webm",
+    thumb: "/assets/projects/thumbs/stockbud.webm",
     mediaType: "video",
     title: "StockBud",
     category: "Motion · Promo",
@@ -20,6 +23,7 @@ export const PROJECTS = [
   {
     id: "vireclub",
     src: "/assets/projects/ui/Vire.webp",
+    thumb: "/assets/projects/thumbs/vireclub.webp",
     mediaType: "image",
     title: "Vireclub",
     category: "UI · Loyalty",
@@ -29,6 +33,7 @@ export const PROJECTS = [
   {
     id: "t2chat",
     src: "/assets/projects/motion/T2Chat.webm",
+    thumb: "/assets/projects/thumbs/t2chat.webm",
     mediaType: "video",
     title: "T2Chat",
     category: "Motion · Promo",
@@ -38,6 +43,7 @@ export const PROJECTS = [
   {
     id: "pixel-art-game",
     src: "/assets/projects/ui/asmitha.webp",
+    thumb: "/assets/projects/thumbs/pixel-art-game.webp",
     mediaType: "image",
     title: "2D Pixel Art Game",
     category: "Game · Web",
@@ -47,6 +53,7 @@ export const PROJECTS = [
   {
     id: "vire",
     src: "/assets/projects/motion/Vireclub.webm",
+    thumb: "/assets/projects/thumbs/vire.webm",
     mediaType: "video",
     title: "Vire",
     category: "Motion · Launch",
@@ -56,6 +63,7 @@ export const PROJECTS = [
   {
     id: "nxstudio",
     src: "/assets/projects/ui/nxhuman.webp",
+    thumb: "/assets/projects/thumbs/nxstudio.webp",
     mediaType: "image",
     title: "nxstudio",
     category: "UI · Product",
@@ -65,6 +73,7 @@ export const PROJECTS = [
   {
     id: "extraordinary",
     src: "/assets/projects/motion/Extraordinary.webm",
+    thumb: "/assets/projects/thumbs/extraordinary.webm",
     mediaType: "video",
     title: "Extraordinary",
     category: "Motion · Direction",
@@ -74,6 +83,7 @@ export const PROJECTS = [
   {
     id: "muster-ai",
     src: "/assets/projects/motion/Muster AI.webm",
+    thumb: "/assets/projects/thumbs/muster-ai.webm",
     mediaType: "video",
     title: "Muster AI",
     category: "Motion · Launch",
@@ -83,6 +93,7 @@ export const PROJECTS = [
   {
     id: "infinity",
     src: "/assets/projects/motion/Infinity.webm",
+    thumb: "/assets/projects/thumbs/infinity.webm",
     mediaType: "video",
     title: "Infinity",
     category: "Motion · Community",

@@ -1,9 +1,5 @@
 import { useEffect, useState } from "react";
-
-const prefersReducedMotion = () =>
-  typeof window !== "undefined" &&
-  window.matchMedia &&
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+import { prefersReducedMotion } from "../lib/intro";
 
 // Types `text` out while `active`, and backspaces it away when not.
 // Returns [visibleText, isTyping].
@@ -28,15 +24,20 @@ export function useTyped(text, active, { typeMs = 26, eraseMs = 9 } = {}) {
   return [text.slice(0, Math.min(count, text.length)), count !== target];
 }
 
-// Types the first word, then every `holdMs` backspaces it and types the next one.
-// Returns [visibleText, isTyping].
-export function useSwapTyper(words, { holdMs = 12000, typeMs = 95, eraseMs = 55 } = {}) {
-  const [text, setText] = useState("");
+// Cycles through `words`: every `holdMs` it backspaces the current one and types the next.
+// Nothing moves until `enabled`. With `startFull` the first word is already on screen
+// instead of being typed in. Returns [visibleText, isTyping].
+export function useSwapTyper(
+  words,
+  { enabled = true, startFull = false, holdMs = 12000, typeMs = 95, eraseMs = 55 } = {}
+) {
+  const [text, setText] = useState(startFull ? words[0] : "");
   const [isTyping, setIsTyping] = useState(false);
 
   useEffect(() => {
+    if (!enabled) return;
     let index = 0;
-    let current = "";
+    let current = startFull ? words[0] : "";
     let timer;
     const reduced = prefersReducedMotion();
 
@@ -62,9 +63,9 @@ export function useSwapTyper(words, { holdMs = 12000, typeMs = 95, eraseMs = 55 
       }
     };
 
-    timer = setTimeout(type, 350);
+    timer = startFull ? setTimeout(erase, holdMs) : setTimeout(type, 350);
     return () => clearTimeout(timer);
-  }, []);
+  }, [enabled]);
 
   return [text, isTyping];
 }

@@ -412,6 +412,7 @@ body {
 
 .clip-frame video {
   display: block;
+  border-radius: inherit;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -569,28 +570,135 @@ a.social-item:focus-visible {
   white-space: nowrap;
 }
 
-@media (max-width: 899px) {
+/* First load: entrances wait for the loader, and stand down entirely when the swarm rebuilds the page. */
+:root[data-intro="pending"] .stage > *,
+:root[data-intro="pending"] .file,
+:root[data-intro="pending"] .page > * {
+  animation-play-state: paused !important;
+}
+
+.stage.is-rebuilt > * {
+  animation: none;
+}
+
+.stage.is-held .clip-frame {
+  transform: none;
+}
+
+/* Tablet: the same collage on eight columns, with the clips pushed to opposite edges. */
+@media (min-width: 600px) and (max-width: 899px) {
   .home {
-    padding: 132px 24px 72px;
+    padding: 132px 32px 88px;
+  }
+
+  .stage {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    column-gap: 16px;
+  }
+
+  .blk-intro {
+    grid-column: 1 / span 5;
+    grid-row: 1;
+  }
+
+  .side-links {
+    grid-column: 6 / span 3;
+    grid-row: 1;
+    align-self: end;
+    margin-top: 0;
+  }
+
+  .clip-a {
+    grid-column: 2 / span 7;
+    grid-row: 2;
+    margin-top: 52px;
+    flex-direction: row-reverse;
+  }
+
+  .clip-a .clip-cap {
+    text-align: right;
+  }
+
+  .blk-b {
+    grid-column: 2 / span 5;
+    grid-row: 3;
+    margin-top: 52px;
+  }
+
+  .clip-b {
+    grid-column: 1 / span 7;
+    grid-row: 4;
+    margin-top: 52px;
+    flex-direction: row;
+  }
+
+  .clip-b .clip-cap {
+    text-align: left;
+  }
+
+  .clip-frame {
+    flex-basis: 70%;
+  }
+
+  .blk-c {
+    grid-column: 4 / span 5;
+    grid-row: 5;
+    margin-top: 56px;
+  }
+
+  .blk-d {
+    grid-column: 1 / span 4;
+    grid-row: 6;
+    margin-top: 56px;
+  }
+
+  .card-socials {
+    grid-column: 1 / span 4;
+    grid-row: 7;
+    margin-top: 48px;
+  }
+
+  .card-stack {
+    grid-column: 5 / span 4;
+    grid-row: 7;
+    margin-top: 96px;
+  }
+}
+
+/* Phone: one column, but the blocks keep trading sides and the clips lean off the edge. */
+@media (max-width: 599px) {
+  .home {
+    padding: 128px 20px 72px;
+    overflow-x: clip;
   }
 
   .stage {
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: 44px;
-    max-width: 520px;
+    max-width: 460px;
   }
 
   .stage > * {
     margin-top: 0;
   }
 
-  .clip,
-  .clip-b {
+  .clip {
     flex-direction: column;
     align-items: stretch;
     gap: 14px;
+    width: 92%;
+    margin-top: 40px;
+  }
+
+  .clip-a {
+    align-self: flex-end;
+    margin-right: -6px;
+  }
+
+  .clip-b {
+    align-self: flex-start;
+    margin-left: -6px;
   }
 
   .clip-frame {
@@ -598,23 +706,49 @@ a.social-item:focus-visible {
     width: 100%;
   }
 
-  .clip-cap,
-  .clip-b .clip-cap {
-    min-height: 0;
+  .clip-a .clip-cap {
+    max-width: 58%;
     text-align: left;
+    padding-left: 2px;
   }
 
+  .clip-b .clip-cap {
+    min-height: 3.2em;
+    text-align: right;
+    padding-right: 2px;
+  }
+
+  /* The links share the band under the first clip with its caption. */
   .side-links {
-    align-items: flex-start;
+    margin-top: -58px;
   }
 
-  .side-links li {
-    flex-direction: row-reverse;
-    margin-right: 0 !important;
+  .blk-b {
+    width: 84%;
+    margin-top: 40px;
   }
 
-  .side-links li:nth-child(1) { margin-left: 22px; }
-  .side-links li:nth-child(2) { margin-left: 10px; }
+  .blk-c {
+    width: 90%;
+    margin-top: 36px;
+  }
+
+  .blk-d {
+    width: 80%;
+    align-self: flex-end;
+    margin-top: 44px;
+  }
+
+  .card-socials {
+    width: 92%;
+    margin-top: 56px;
+  }
+
+  .card-stack {
+    width: 76%;
+    align-self: flex-end;
+    margin-top: 16px;
+  }
 }
 
 /* -------------------------------------------------------------- Projects */
@@ -771,35 +905,35 @@ a.social-item:focus-visible {
   color: var(--text-strong);
 }
 
-@media (max-width: 759px) {
+/* Phone: the files are re-scattered on a tall, narrow desk instead of being squeezed. */
+@media (max-width: 679px) {
   .projects {
-    padding: 132px 20px 64px;
+    padding: 128px 20px 72px;
   }
 
   .desk {
-    aspect-ratio: auto;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 28px 16px;
-    align-items: start;
+    width: min(440px, 100%);
+    aspect-ratio: 360 / 1480;
   }
 
   .desk-title {
-    position: static;
-    transform: none;
-    grid-column: 1 / -1;
-    margin: 0 0 24px;
-    font-size: 60px;
+    top: 30%;
+    font-size: clamp(52px, 19cqw, 84px);
   }
 
   .file {
-    position: static;
-    width: 100%;
+    left: var(--ml);
+    top: var(--mt);
+    width: var(--mw);
+    gap: 6px;
   }
 
-  .folder {
-    width: 84px;
-    justify-self: center;
+  .file-thumb {
+    border-width: 2px;
+  }
+
+  .file-name {
+    font-size: 11px;
   }
 }
 
