@@ -301,6 +301,7 @@ body {
 .stage > :nth-child(7) { animation-delay: 380ms; }
 .stage > :nth-child(8) { animation-delay: 440ms; }
 .stage > :nth-child(9) { animation-delay: 500ms; }
+.stage > :nth-child(10) { animation-delay: 560ms; }
 
 .blk,
 .blk p {
@@ -330,45 +331,51 @@ body {
   margin-top: 44px;
 }
 
-.side-links {
-  grid-column: 1 / span 4;
+.snap {
+  grid-column: 1 / span 3;
   grid-row: 2;
-  margin-top: 48px;
+  margin-top: 44px;
+}
+
+.side-links {
+  grid-column: 4 / span 2;
+  grid-row: 2;
+  margin-top: 112px;
 }
 
 .blk-b {
-  grid-column: 5 / span 4;
-  grid-row: 3;
-  margin-top: 52px;
+  grid-column: 9 / span 4;
+  grid-row: 2;
+  margin-top: 172px;
 }
 
 .clip-b {
   grid-column: 1 / span 6;
-  grid-row: 4;
-  margin-top: 48px;
+  grid-row: 3;
+  margin-top: 40px;
 }
 
 .blk-c {
   grid-column: 8 / span 5;
-  grid-row: 4;
+  grid-row: 3;
   margin-top: 92px;
 }
 
 .blk-d {
   grid-column: 1 / span 4;
-  grid-row: 5;
+  grid-row: 4;
   margin-top: 104px;
 }
 
 .card-socials {
   grid-column: 6 / span 4;
-  grid-row: 5;
+  grid-row: 4;
   margin-top: 56px;
 }
 
 .card-stack {
   grid-column: 10 / span 3;
-  grid-row: 5;
+  grid-row: 4;
   margin-top: 112px;
 }
 
@@ -434,6 +441,49 @@ body {
 
 .clip-hint {
   color: var(--muted);
+}
+
+/* Photo print: its note is typed underneath on hover. */
+.snap {
+  margin-left: 0;
+  margin-right: 0;
+  margin-bottom: 0;
+}
+
+.snap-print {
+  padding: 5px;
+  border-radius: 3px;
+  background: var(--photo-edge);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 10px 26px rgba(0, 0, 0, 0.08);
+  transform: rotate(-2.2deg);
+  transition: transform 500ms var(--ease-out), box-shadow 500ms var(--ease-out);
+  outline: none;
+}
+
+.snap-print img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+.snap:hover .snap-print,
+.snap-print:focus-visible {
+  transform: rotate(0deg) scale(1.025);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.12), 0 18px 40px rgba(0, 0, 0, 0.14);
+}
+
+.snap-print:focus-visible {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.snap-cap {
+  min-height: 3.2em;
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-strong);
 }
 
 /* Side list with dots */
@@ -581,7 +631,8 @@ a.social-item:focus-visible {
   animation: none;
 }
 
-.stage.is-held .clip-frame {
+.stage.is-held .clip-frame,
+.stage.is-held .snap-print {
   transform: none;
 }
 
@@ -601,16 +652,21 @@ a.social-item:focus-visible {
     grid-row: 1;
   }
 
-  .side-links {
+  .snap {
     grid-column: 6 / span 3;
-    grid-row: 1;
-    align-self: end;
+    grid-row: 1 / span 2;
     margin-top: 0;
+  }
+
+  .side-links {
+    grid-column: 1 / span 4;
+    grid-row: 2;
+    margin-top: 36px;
   }
 
   .clip-a {
     grid-column: 2 / span 7;
-    grid-row: 2;
+    grid-row: 3;
     margin-top: 52px;
     flex-direction: row-reverse;
   }
@@ -621,13 +677,13 @@ a.social-item:focus-visible {
 
   .blk-b {
     grid-column: 2 / span 5;
-    grid-row: 3;
+    grid-row: 4;
     margin-top: 52px;
   }
 
   .clip-b {
     grid-column: 1 / span 7;
-    grid-row: 4;
+    grid-row: 5;
     margin-top: 52px;
     flex-direction: row;
   }
@@ -642,25 +698,25 @@ a.social-item:focus-visible {
 
   .blk-c {
     grid-column: 4 / span 5;
-    grid-row: 5;
+    grid-row: 6;
     margin-top: 56px;
   }
 
   .blk-d {
     grid-column: 1 / span 4;
-    grid-row: 6;
+    grid-row: 7;
     margin-top: 56px;
   }
 
   .card-socials {
     grid-column: 1 / span 4;
-    grid-row: 7;
+    grid-row: 8;
     margin-top: 48px;
   }
 
   .card-stack {
     grid-column: 5 / span 4;
-    grid-row: 7;
+    grid-row: 8;
     margin-top: 96px;
   }
 }
@@ -672,14 +728,15 @@ a.social-item:focus-visible {
     overflow-x: clip;
   }
 
+  /* Two columns, used only where the second paragraph sits beside the photo. */
   .stage {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     max-width: 460px;
   }
 
   .stage > * {
+    grid-column: 1 / -1;
+    grid-row: auto;
     margin-top: 0;
   }
 
@@ -687,17 +744,17 @@ a.social-item:focus-visible {
     flex-direction: column;
     align-items: stretch;
     gap: 14px;
-    width: 92%;
+    width: 82%;
     margin-top: 40px;
   }
 
   .clip-a {
-    align-self: flex-end;
+    justify-self: end;
     margin-right: -6px;
   }
 
   .clip-b {
-    align-self: flex-start;
+    justify-self: start;
     margin-left: -6px;
   }
 
@@ -720,12 +777,23 @@ a.social-item:focus-visible {
 
   /* The links share the band under the first clip with its caption. */
   .side-links {
+    justify-self: end;
     margin-top: -58px;
   }
 
   .blk-b {
-    width: 84%;
-    margin-top: 40px;
+    grid-column: 1;
+    margin-top: 44px;
+  }
+
+  .snap {
+    grid-column: 2;
+    margin-top: 56px;
+    margin-right: -4px;
+  }
+
+  .snap-print {
+    padding: 4px;
   }
 
   .blk-c {
@@ -735,7 +803,7 @@ a.social-item:focus-visible {
 
   .blk-d {
     width: 80%;
-    align-self: flex-end;
+    justify-self: end;
     margin-top: 44px;
   }
 
@@ -746,7 +814,7 @@ a.social-item:focus-visible {
 
   .card-stack {
     width: 76%;
-    align-self: flex-end;
+    justify-self: end;
     margin-top: 16px;
   }
 }

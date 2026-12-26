@@ -33,14 +33,17 @@ function InlineLink({ href, children }) {
   );
 }
 
-function Clip({ featured, className }) {
-  const { project, caption } = featured;
-  const ref = useRef(null);
+const SNAP_NOTE = "shot on my friend's camera app. ";
+const SNAP_LINK = "check it out";
+const SNAP_URL = "https://halcam.sylk.monster/";
+
+// Decides when a typed caption should be written out: on hover or focus where there is a pointer,
+// and once the element has scrolled into view on touch devices, which have no hover.
+function useCaptionTrigger(ref) {
   const introDone = useIntroDone();
   const [hovered, setHovered] = useState(false);
   const [seen, setSeen] = useState(false);
 
-  // Touch devices have no hover, so the caption writes itself once the clip scrolls into view.
   useEffect(() => {
     if (CAN_HOVER || !ref.current) return;
     if (!("IntersectionObserver" in window)) {
@@ -59,7 +62,19 @@ function Clip({ featured, className }) {
     return () => observer.disconnect();
   }, []);
 
-  const active = introDone && (CAN_HOVER ? hovered : seen);
+  const handlers = {
+    onMouseEnter: () => setHovered(true),
+    onMouseLeave: () => setHovered(false),
+    onFocus: () => setHovered(true),
+    onBlur: () => setHovered(false),
+  };
+  return [introDone && (CAN_HOVER ? hovered : seen), handlers];
+}
+
+function Clip({ featured, className }) {
+  const { project, caption } = featured;
+  const ref = useRef(null);
+  const [active, handlers] = useCaptionTrigger(ref);
   const [typed, isTyping] = useTyped(`${caption}\nclick to view`, active);
   const [title, hint] = typed.split("\n");
 
@@ -69,10 +84,7 @@ function Clip({ featured, className }) {
         to={`/projects?view=${project.id}`}
         className="clip-frame"
         aria-label={`${caption}, click to view`}
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={() => setHovered(false)}
-        onFocus={() => setHovered(true)}
-        onBlur={() => setHovered(false)}
+        {...handlers}
       >
         <LoopVideo src={project.thumb} eager />
       </Link>
@@ -87,6 +99,34 @@ function Clip({ featured, className }) {
         {isTyping && <span className="caret" />}
       </p>
     </div>
+  );
+}
+
+function Snapshot() {
+  const ref = useRef(null);
+  const [active, handlers] = useCaptionTrigger(ref);
+  const [typed, isTyping] = useTyped(SNAP_NOTE + SNAP_LINK, active);
+  const linkText = typed.slice(SNAP_NOTE.length);
+
+  // The handlers sit on the whole figure so the note stays put while the pointer travels to its link.
+  return (
+    <figure className="snap" ref={ref} {...handlers}>
+      <div className="snap-print" tabIndex={0}>
+        <img
+          src="/assets/photos/hilltop.webp"
+          alt="A person standing on a rock on a grassy hilltop, looking out into the mist"
+          width="800"
+          height="600"
+          decoding="async"
+          data-intro-wait=""
+        />
+      </div>
+      <figcaption className="snap-cap">
+        {typed.slice(0, SNAP_NOTE.length)}
+        {linkText && <InlineLink href={SNAP_URL}>{linkText}</InlineLink>}
+        {isTyping && <span className="caret" />}
+      </figcaption>
+    </figure>
   );
 }
 
@@ -139,6 +179,8 @@ export default function Home() {
           I&apos;m into psychology too, because why not? Aren&apos;t humans the most interesting creatures on this
           planet?
         </p>
+
+        <Snapshot />
 
         <Clip featured={FEATURED.extraordinary} className="clip-b" />
 
