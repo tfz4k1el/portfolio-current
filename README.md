@@ -1,11 +1,11 @@
 # Hafiz Yoosuf — Portfolio
 
-A modern, high-performance portfolio built with **React 19**, **Vite**, and **React Router 7**, featuring an OLED dark-mode palette, WebM motion videos, interactive drift physics, and real-time integrations.
+A modern, high-performance portfolio built with **React 19**, **Vite**, and **React Router 7**, featuring a light, typewriter-style collage layout with a dark mode toggle and WebM motion videos.
 
 ## Tech Stack
 - **Framework:** React 19 + React Router 7
 - **Bundler & Dev Server:** Vite
-- **Styling:** CSS3, Geist & Geist Mono typography, OLED Dark Mode
+- **Styling:** CSS3, IBM Plex Mono & Instrument Serif typography, light and dark themes
 - **Assets:** High-definition WebM motion videos and WebP UI mockups
 - **Deployment:** Vercel with immutable edge caching
 
@@ -17,15 +17,18 @@ portfolio/
 │       ├── projects/motion # WebM motion videos
 │       └── projects/ui     # High-res interface mockups
 ├── src/
+│   ├── components/         # Site header/nav, looping video, stack icons
 │   ├── data/
-│   │   └── projects.js     # Centralized project registry
+│   │   ├── projects.js     # Centralized project registry
+│   │   └── site.js         # Resume/Phii links, socials, stack
+│   ├── hooks/
+│   │   └── useTypewriter.js # Typewriter effects (greeting, video captions)
 │   ├── pages/
-│   │   ├── Home.jsx        # Landing page with drifting rows & Last.fm
-│   │   ├── Projects.jsx    # 3-column project showcase
-│   │   ├── Guestbook.jsx   # Interactive persistent guestbook
-│   │   └── Wordle.jsx      # Live Wordle score tracker
+│   │   ├── Home.jsx        # Collage landing page with featured videos
+│   │   ├── Projects.jsx    # Desktop-style scattered files with a viewer
+│   │   └── Guestbook.jsx   # Interactive persistent guestbook
 │   ├── App.jsx             # Client-side router configuration
-│   ├── index.css           # Global dark theme and layout rules
+│   ├── index.css           # Theme variables and layout rules
 │   └── main.jsx            # React root mount
 ├── index.html              # Single page entry HTML
 ├── vite.config.js          # Vite configuration

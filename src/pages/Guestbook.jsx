@@ -1,10 +1,8 @@
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
 
 const GB_KEY = "guestbook_v1";
 
-const SANS = "'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
-const MONO = "'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace";
+const SERIF = "var(--serif)";
 
 export default function Guestbook() {
   const [name, setName] = useState("");
@@ -50,54 +48,9 @@ export default function Guestbook() {
   };
 
   return (
-    <div
-      data-screen-label="Guestbook"
-      data-el="page"
-      style={{
-        position: "relative",
-        width: "100%",
-        minHeight: "100vh",
-        background: "transparent",
-        display: "flex",
-        flexDirection: "column",
-        padding: "18px 32px 64px",
-        fontFamily: SANS,
-        color: "#ffffff",
-      }}
-    >
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          padding: "4px 0",
-          opacity: 0,
-          animation: "pf-in 700ms cubic-bezier(0.16,1,0.3,1) 0ms forwards",
-        }}
-      >
-        <Link to="/" className="brand-link">
-          Hafiz Yoosuf
-        </Link>
-      </div>
-
-      <div
-        style={{
-          padding: "28px 0 16px",
-          opacity: 0,
-          animation: "pf-in 700ms cubic-bezier(0.16,1,0.3,1) 80ms forwards",
-        }}
-      >
-        <span
-          style={{
-            fontFamily: MONO,
-            fontWeight: 500,
-            fontSize: "14px",
-            lineHeight: "100%",
-            letterSpacing: "0.08em",
-            color: "#8a8a8a",
-          }}
-        >
-          GUESTBOOK
-        </span>
+    <main className="page" data-screen-label="Guestbook">
+      <div style={{ paddingBottom: "20px", animation: "pf-in 700ms cubic-bezier(0.16,1,0.3,1) backwards" }}>
+        <span className="page-label">GUESTBOOK</span>
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", gap: "44px", maxWidth: "560px", width: "100%" }}>
@@ -107,8 +60,7 @@ export default function Guestbook() {
             display: "flex",
             flexDirection: "column",
             gap: "12px",
-            opacity: 0,
-            animation: "pf-in 700ms cubic-bezier(0.16,1,0.3,1) 160ms forwards",
+            animation: "pf-in 700ms cubic-bezier(0.16,1,0.3,1) 80ms backwards",
           }}
         >
           <input
@@ -136,8 +88,7 @@ export default function Guestbook() {
             display: "flex",
             flexDirection: "column",
             gap: "28px",
-            opacity: 0,
-            animation: "pf-in 700ms cubic-bezier(0.16,1,0.3,1) 240ms forwards",
+            animation: "pf-in 700ms cubic-bezier(0.16,1,0.3,1) 160ms backwards",
           }}
         >
           {entries.map((entry, index) => (
@@ -153,44 +104,32 @@ export default function Guestbook() {
               <div style={{ display: "flex", alignItems: "baseline", gap: "10px" }}>
                 <span
                   style={{
-                    fontFamily: SANS,
-                    fontWeight: 600,
-                    fontSize: "15px",
+                    fontFamily: SERIF,
+                    fontSize: "22px",
                     lineHeight: "100%",
-                    color: "#ffffff",
+                    color: "var(--text-strong)",
                   }}
                 >
                   {entry.name}
                 </span>
                 <span
                   style={{
-                    fontFamily: MONO,
-                    fontWeight: 500,
-                    fontSize: "12px",
+                    fontSize: "11px",
                     lineHeight: "100%",
                     letterSpacing: "0.08em",
-                    color: "#71717a",
+                    color: "var(--muted)",
                   }}
                 >
                   {entry.date}
                 </span>
               </div>
-              <span
-                style={{
-                  fontFamily: SANS,
-                  fontWeight: 400,
-                  fontSize: "15px",
-                  lineHeight: "145%",
-                  color: "#d4d4d8",
-                  textWrap: "pretty",
-                }}
-              >
+              <span style={{ fontSize: "14px", lineHeight: "160%", color: "var(--text)", textWrap: "pretty" }}>
                 {entry.message}
               </span>
             </div>
           ))}
         </div>
       </div>
-    </div>
+    </main>
   );
 }
